@@ -13,6 +13,37 @@ Eine Web-App (PWA), mit der du deine Mahlzeiten **einsprichst** – die App bere
 - Daten-Export als JSON
 - Installierbar auf dem Handy („Zum Startbildschirm hinzufügen“), offlinefähig
 
+## Android-App (APK)
+
+**Fertige APK:** [`apk/Kalorienzaehler.apk`](apk/Kalorienzaehler.apk)
+
+Aufs Handy bringen:
+1. APK aufs Telefon schicken – z. B. per E-Mail an dich selbst, Google Drive, USB-Kabel
+   oder diese Seite auf dem Handy öffnen und die Datei herunterladen.
+2. Auf dem Handy die APK antippen. Beim ersten Mal fragt Android, ob die App (z. B. „Dateien“ oder „Chrome“)
+   **unbekannte Apps installieren** darf → erlauben → **Installieren**.
+3. Ggf. warnt Google Play Protect vor einer unbekannten App → „Trotzdem installieren“.
+
+Die Spracheingabe nutzt in der App die Android-Spracherkennung (Google). Für die Claude-Schätzung
+wie gewohnt den API-Schlüssel unter ⚙︎ eintragen.
+
+### In Android Studio öffnen
+
+1. Android Studio → **Open** → den Ordner **`android/`** dieses Repos wählen.
+2. Gradle-Sync abwarten (lädt Android-Gradle-Plugin 8.13 und Gradle 8.14 automatisch).
+3. Handy per USB (Entwickleroptionen + USB-Debugging an) anschließen und **Run ▶** drücken,
+   oder **Build → Build App Bundle(s) / APK(s) → Build APK(s)**.
+
+Kommandozeile: `cd android && ./gradlew assembleRelease` → `android/app/build/outputs/apk/release/app-release.apk`
+
+Die Android-App ist eine native Hülle (WebView) um dieselbe Web-App: Beim Build werden
+`index.html`, `styles.css`, `js/` und `icons/` automatisch in die App kopiert. Änderungen an der
+Web-App landen also beim nächsten Build automatisch in der APK.
+
+> Die APK ist mit einem Test-Schlüssel (Debug-Key) signiert – ideal für die private Nutzung.
+> Baust du sie auf einem anderen Rechner neu, musst du die alte App ggf. erst deinstallieren
+> (dabei gehen die gespeicherten Einträge verloren – vorher unter ⚙︎ exportieren).
+
 ## Schnellstart: eine einzige Datei
 
 **`kalorien.html`** herunterladen und per Doppelklick im Browser öffnen – fertig. Kein Server, keine Installation.
@@ -56,6 +87,8 @@ Ohne Schlüssel (oder wenn die API nicht erreichbar ist) rechnet die App mit der
 | `js/parser.js`, `js/foods.js` | Offline-Erkennung von Mengen und Lebensmitteln + Nährwertdatenbank |
 | `js/vendor/anthropic-sdk.js` | Gebündeltes Anthropic-SDK für den Browser (`npm install && npm run build:vendor`) |
 | `sw.js`, `manifest.webmanifest` | PWA / Offline-Cache |
+| `android/` | Android-Studio-Projekt (WebView-Hülle, Spracheingabe über Android) |
+| `apk/Kalorienzaehler.apk` | Fertig gebaute, installierbare Android-App |
 | `build-single.mjs` → `kalorien.html` | Baut alles zu einer einzigen, eigenständigen HTML-Datei |
 
 Alle Nährwerte sind Schätzungen und ersetzen keine Ernährungsberatung.

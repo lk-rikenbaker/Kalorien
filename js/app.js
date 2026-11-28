@@ -208,10 +208,32 @@ function discardResult() {
 
 // ---------- Spracheingabe ----------
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+// In der Android-App stellt die native Hülle Spracheingabe und Export bereit.
+const android = window.AndroidBridge || null;
 let recognition = null;
 let listening = false;
 
+function setupNativeSpeech() {
+  window.onNativeSpeechResult = (text, error) => {
+    if (error) {
+      setStatus(error, true);
+      return;
+    }
+    if (!text) {
+      setStatus("");
+      return;
+    }
+    const base = $("mealInput").value.trim();
+    $("mealInput").value = [base, text].filter(Boolean).join(" ");
+    setStatus("Fertig – jetzt „Kalorien berechnen“ tippen.");
+  };
+}
+
 function setupSpeech() {
+  if (android) {
+    setupNativeSpeech();
+    return;
+  }
   if (!SpeechRecognition) {
     $("micBtn").disabled = true;
     $("micLabel").textContent = "Sprache n. v.";
@@ -261,6 +283,11 @@ function setupSpeech() {
 }
 
 function toggleListening() {
+  if (android) {
+    setStatus("Ich höre zu … sag, was du gegessen hast.");
+    android.startSpeech();
+    return;
+  }
   if (!recognition) return;
   if (listening) stopListening();
   else {
@@ -289,6 +316,10 @@ $("settingsDialog").addEventListener("close", () => {
 });
 
 function exportData() {
+  if (android) {
+    android.shareText(`kalorien-${todayISO()}.json`, JSON.stringify(entries, null, 2));
+    return;
+  }
   const blob = new Blob([JSON.stringify(entries, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -313,6 +344,6 @@ $("mealInput").addEventListener("keydown", (e) => {
 setupSpeech();
 render();
 
-if ("serviceWorker" in navigator && location.protocol !== "file:") {
+if ("serviceWorker" in navigator && location.protocol !== "file:" && !android) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
