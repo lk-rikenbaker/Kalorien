@@ -1,4 +1,4 @@
-import { estimateOffline } from "./parser.js";
+import { estimateOnline, ONLINE_SOURCE } from "./online.js";
 
 const $ = (id) => document.getElementById(id);
 const STORE_KEY = "kalorien.entries.v1";
@@ -137,14 +137,15 @@ function showResult(result, source) {
     li.innerHTML = `<div><div class="name"></div><div class="detail"></div></div><div class="kcal"></div>`;
     li.querySelector(".name").textContent = item.name;
     li.querySelector(".detail").textContent =
-      `${item.amount} · E ${fmt(item.protein)} g · KH ${fmt(item.carbs)} g · F ${fmt(item.fat)} g`;
+      `${item.amount} · E ${fmt(item.protein)} g · KH ${fmt(item.carbs)} g · F ${fmt(item.fat)} g`
+      + (item.source ? ` · ${item.source}` : "");
     li.querySelector(".kcal").textContent = `${fmt(item.kcal)} kcal`;
     list.append(li);
   }
   for (const u of result.unknown || []) {
     const li = document.createElement("li");
     li.innerHTML = `<div class="warn"></div>`;
-    li.firstChild.textContent = `„${u}“ nicht erkannt – bitte genauer beschreiben oder API-Schlüssel hinterlegen.`;
+    li.firstChild.textContent = `„${u}“ nicht gefunden – bitte anders beschreiben (z. B. mit Marke oder Menge).`;
     list.append(li);
   }
   $("resultTotal").textContent = fmt(sum(result.items, "kcal"));
@@ -172,15 +173,21 @@ async function analyze() {
       const result = await estimateWithClaude(text, settings.apiKey);
       showResult({ ...result, input: text }, "Geschätzt von Claude");
       setStatus("");
+      $("analyzeBtn").disabled = false;
+      return;
     } catch (err) {
-      const offline = estimateOffline(text);
-      showResult({ ...offline, input: text }, "Offline-Datenbank (Claude nicht erreichbar)");
-      setStatus(err.message || String(err), true);
+      setStatus(`${err.message || err} – nutze stattdessen Open Food Facts.`, true);
     }
   } else {
-    showResult({ ...estimateOffline(text), input: text }, "Geschätzt mit der Offline-Datenbank");
-    setStatus("");
+    setStatus("Suche Nährwerte in Open Food Facts …");
   }
+
+  const result = await estimateOnline(text);
+  const src = result.online
+    ? `Nährwerte von ${ONLINE_SOURCE} (pro Position angegeben)`
+    : "Nährwerte aus der eingebauten Liste";
+  showResult({ ...result, input: text }, src);
+  if (!settings.apiKey || $("status").textContent.startsWith("Suche")) setStatus("");
   $("analyzeBtn").disabled = false;
 }
 

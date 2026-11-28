@@ -6,8 +6,9 @@ Eine Web-App (PWA), mit der du deine Mahlzeiten **einsprichst** – die App bere
 ## Funktionen
 
 - **Spracheingabe auf Deutsch** (Web Speech API) – z. B. „Zwei Scheiben Vollkornbrot mit Butter und eine Tasse Kaffee mit Milch“
+- **Nährwerte online aus [Open Food Facts](https://world.openfoodfacts.org)** – der freien Lebensmitteldatenbank, ohne Konto oder Schlüssel; erkennt auch Markenprodukte wie „Müllermilch Schoko“ (dann mit Packungsgröße)
+- **Eingebaute Lebensmittelliste** (über 120 Einträge) als Absicherung: ohne Internet, bei Überlastung von Open Food Facts und bei unpassenden Treffern (z. B. „Apfel“ → Apfelchips) springt sie ein. Bei jeder Position steht, woher der Wert kommt.
 - **Kalorienschätzung mit Claude** (optional, mit eigenem Anthropic-API-Schlüssel): versteht beliebige Gerichte und Mengenangaben
-- **Offline-Datenbank** mit über 120 gängigen Lebensmitteln als Ausweichlösung – funktioniert ohne Schlüssel und ohne Internet
 - Tagesübersicht mit Tagesziel, Fortschrittsbalken und Makronährstoffen
 - Tagebuch nach Mahlzeiten (Frühstück, Mittag, Abend, Snack), Einträge löschbar, Vor-/Zurückblättern zwischen Tagen
 - Daten-Export als JSON
@@ -40,9 +41,9 @@ Die Android-App ist eine native Hülle (WebView) um dieselbe Web-App: Beim Build
 `index.html`, `styles.css`, `js/` und `icons/` automatisch in die App kopiert. Änderungen an der
 Web-App landen also beim nächsten Build automatisch in der APK.
 
-> Die APK ist mit einem Test-Schlüssel (Debug-Key) signiert – ideal für die private Nutzung.
-> Baust du sie auf einem anderen Rechner neu, musst du die alte App ggf. erst deinstallieren
-> (dabei gehen die gespeicherten Einträge verloren – vorher unter ⚙︎ exportieren).
+> Die APK ist mit einem festen Test-Schlüssel signiert (`android/keystore/`, Standard-Debug-Schlüssel
+> mit bekanntem Passwort – für die private Nutzung). So passt jede neu gebaute APK als **Update**
+> über die installierte App, und die gespeicherten Einträge bleiben erhalten – egal, wo gebaut wird.
 
 ## Schnellstart: eine einzige Datei
 
@@ -75,7 +76,17 @@ Zum Nutzen auf dem Handy z. B. über GitHub Pages veröffentlichen.
 
 Der Schlüssel wird nur im `localStorage` deines Browsers gespeichert und direkt an `api.anthropic.com` gesendet.
 Die App ist deshalb für die **private Nutzung** gedacht – nicht mit eingetragenem Schlüssel an andere weitergeben.
-Ohne Schlüssel (oder wenn die API nicht erreichbar ist) rechnet die App mit der Offline-Datenbank.
+Ohne Schlüssel (oder wenn die API nicht erreichbar ist) nutzt die App Open Food Facts und die eingebaute Liste.
+
+## Wie die Online-Berechnung funktioniert
+
+1. Die App zerlegt den Satz in Lebensmittel und Mengen („zwei Scheiben“, „200 g“, „eine Tasse“).
+2. Für jedes Lebensmittel sucht sie in Open Food Facts (deutsche Produkte, nach Beliebtheit) und
+   nimmt den Median der passenden Treffer – einzelne Ausreißer verfälschen so nichts.
+3. Bei allgemeinen Lebensmitteln wird der Online-Wert mit der eingebauten Liste verglichen;
+   weicht er um mehr als 40 % ab, ist es wohl ein verarbeitetes Produkt, und die Liste gilt.
+4. Ergebnisse werden 30 Tage auf dem Gerät zwischengespeichert, weil Open Food Facts nur
+   etwa 10 Suchen pro Minute erlaubt.
 
 ## Aufbau
 
@@ -84,7 +95,8 @@ Ohne Schlüssel (oder wenn die API nicht erreichbar ist) rechnet die App mit der
 | `index.html`, `styles.css` | Oberfläche (hell/dunkel) |
 | `js/app.js` | Logik: Spracheingabe, Tagebuch, Speicherung |
 | `js/claude.js` | Kalorienschätzung über die Claude API (strukturierte JSON-Ausgabe) |
-| `js/parser.js`, `js/foods.js` | Offline-Erkennung von Mengen und Lebensmitteln + Nährwertdatenbank |
+| `js/online.js` | Nährwertsuche in Open Food Facts (mit Cache und Rückfall auf die Liste) |
+| `js/parser.js`, `js/foods.js` | Erkennung von Mengen und Lebensmitteln + eingebaute Nährwertliste |
 | `js/vendor/anthropic-sdk.js` | Gebündeltes Anthropic-SDK für den Browser (`npm install && npm run build:vendor`) |
 | `sw.js`, `manifest.webmanifest` | PWA / Offline-Cache |
 | `android/` | Android-Studio-Projekt (WebView-Hülle, Spracheingabe über Android) |

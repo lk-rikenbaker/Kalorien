@@ -1,5 +1,5 @@
 // Service Worker: macht die App offline nutzbar (App-Shell-Cache).
-const CACHE = "kalorien-v1";
+const CACHE = "kalorien-v2";
 const ASSETS = [
   "./",
   "index.html",
@@ -8,6 +8,7 @@ const ASSETS = [
   "icons/icon.svg",
   "js/app.js",
   "js/parser.js",
+  "js/online.js",
   "js/foods.js",
   "js/claude.js",
   "js/vendor/anthropic-sdk.js",

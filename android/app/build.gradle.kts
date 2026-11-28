@@ -10,14 +10,25 @@ android {
         applicationId = "de.kalorien.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
+    }
+
+    // Fester Test-Schlüssel im Repo, damit jede neu gebaute APK (egal auf welchem Rechner)
+    // als Update über die installierte App passt und die gespeicherten Einträge erhalten bleiben.
+    // Standard-Debug-Schlüssel mit öffentlich bekanntem Passwort – nur für die private Nutzung.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = rootProject.file("keystore/kalorien-debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Zum Testen mit dem Debug-Schlüssel signiert, damit die Release-APK direkt installierbar ist.
             signingConfig = signingConfigs.getByName("debug")
         }
     }
